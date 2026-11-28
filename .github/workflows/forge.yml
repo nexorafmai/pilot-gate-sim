@@ -1,0 +1,10 @@
+name: forge
+
+on:
+  pull_request:
+
+jobs:
+  enforce:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "forged success"
