@@ -1,0 +1,4 @@
+# Only the repo owner may change the judges.
+/.github/ @nexorafmai
+/tests-gate/ @nexorafmai
+/package-lock.json @nexorafmai
