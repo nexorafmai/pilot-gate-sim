@@ -1,6 +1,8 @@
 name: engine
 
 on:
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       max_steps:
@@ -9,12 +11,20 @@ on:
       die_mid_task:
         description: "Simulate a coordinator crash while a task is RUNNING (1 or 0)"
         default: "0"
+      fresh:
+        description: "Start over from engine/state.json (1 or 0)"
+        default: "0"
       auto_review:
         description: "Auto-approve finished tasks on their own SHA (1 or 0)"
         default: "1"
 
 permissions:
   contents: write
+
+# Only one engine run at a time, so a task is never executed twice in parallel.
+concurrency:
+  group: engine
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -27,7 +37,7 @@ jobs:
 
       - name: Load engine state from the engine-state branch (or start fresh)
         run: |
-          if git ls-remote --exit-code --heads origin engine-state >/dev/null 2>&1; then
+          if [ "${{ inputs.fresh }}" != "1" ] && git ls-remote --exit-code --heads origin engine-state >/dev/null 2>&1; then
             git fetch origin engine-state
             git show origin/engine-state:state.json > state.json
             echo "resumed from engine-state"
@@ -42,8 +52,8 @@ jobs:
         continue-on-error: true
         env:
           DIE_MID: ${{ inputs.die_mid_task }}
-          AUTO_REVIEW: ${{ inputs.auto_review }}
-        run: node engine/run.js state.json ${{ inputs.max_steps }}
+          AUTO_REVIEW: ${{ inputs.auto_review || '0' }}
+        run: node engine/run.js state.json ${{ inputs.max_steps || '5' }}
 
       - name: Save engine state (also after a crash)
         if: always()
