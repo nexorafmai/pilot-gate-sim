@@ -2,6 +2,6 @@
   "name": "pilot-gate-sim",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "test": "node --test tests/calc.test.js" },
+  "scripts": { "test": "node --test tests/calc.test.js engine/engine.test.js" },
   "dependencies": {}
 }
