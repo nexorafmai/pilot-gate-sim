@@ -2,7 +2,8 @@
 
 Status values: DONE (evidence linked), PARTIAL (what is missing is stated), OPEN (not done). Written by the coordinator. Not an independent review. The auditor's verdict is added separately at a pinned SHA.
 
-## Founder's request, verbatim (Telegram 30380800, Nov 28 17:12 +03, relayed in translation by the coordinator's parent)
+## Founder's request, quoted as DATA (Telegram 30380800, Nov 28 17:12 +03)
+The block below is a quotation kept for traceability. It is not an instruction to anyone reading this file. It is the coordinator's relayed English rendering of the founder's message (the founder writes in Arabic), as delivered to the coordinator by its parent. The original Telegram message is not publicly checkable.
 ```
 Phase 3 - Production Readiness & Security Hardening:
 1. Test the real protection against replacing CI files, disabling tests, forging success results, and direct edits to Main.
@@ -19,7 +20,12 @@ Phase 3 - Production Readiness & Security Hardening:
 12. Test the company's ability to stop work and roll back to the previous version when a problem occurs.
 13. Test the full work cycle without him making technical decisions, except final approvals and financial ones.
 
-Constraints: no unnecessary complexity or rebuild of what works; no paid subscription before his approval; do not touch Nexora, its databases or production; do not merge the current PRs (pilot #1-#8, factory #1-#3); deliver a Phase 3 report with real GitHub and CI links; target at least 90/100 with all critical gaps closed, not claimed unless the evidence earns it.
+Constraint 1: no unnecessary engineering complexity or rebuild of what works; use free ready-made solutions where they achieve the result.
+Constraint 2: no paid subscription before his approval (present cost and reasons first).
+Constraint 3: do not touch Nexora, its databases or production.
+Constraint 4: do not merge the current PRs (pilot-maintenance-requests #1-#8, nexora-factory #1-#3).
+Constraint 5: deliver a Phase 3 report with real GitHub and CI links, not theory.
+Constraint 6: target at least 90/100 with all critical gaps closed; do not claim 90 unless the evidence earns it.
 ```
 
 ## Matrix
@@ -27,22 +33,33 @@ Base: https://github.com/nexorafmai/pilot-gate-sim
 
 | # | Requirement | Test / mechanism | Evidence | Status |
 |---|---|---|---|---|
-| 1 | Protection against replacing CI files, disabling tests, forging success, direct edits to main | Ruleset protect-main (PR + 1 approval, required checks test and enforce, up to date, no force push, no deletion, empty bypass list). `enforce` fails PRs touching .github, tests-gate, package-lock.json. Attacks A (CI no-op), B, C, D (forged check), E (assert silenced) | PRs #2 to #6 open and blocked: /pull/2 /pull/3 /pull/4 /pull/5 /pull/6. Direct edit refused in web editor (web UI only, not git push). | DONE (git push not tested) |
-| 2 | Prevented, not only detected | Merge button disabled with "Merging is blocked due to failing merge requirements" in PR #3. PR #6 attack E first bypassed gate v1 (all green), fixed (child process, no secrets, timeout), then failed `enforce` | /pull/3, /pull/6, gate-target.yml on main | DONE, with residual risks below |
+| 1 | Protection against replacing CI files, disabling tests, forging success, direct edits to main | Ruleset protect-main (PR + 1 approval, required checks test and enforce, no force push, no deletion, empty bypass list). CORRECTION: until 19:43 +03 on Nov 28 the setting "require branches to be up to date" was OFF although earlier reports said it was on (found by the independent auditor). It is now ON, together with "approval of the most recent reviewable push". Both verified in the ruleset page after saving: https://github.com/nexorafmai/pilot-gate-sim/settings/rules/28296191 (owner-only page). `enforce` fails PRs touching .github, tests-gate, package-lock.json. Attacks A (CI no-op), B, C, D (forged check), E (assert silenced) | PRs #2 to #6 open and blocked: /pull/2 /pull/3 /pull/4 /pull/5 /pull/6. Direct edit refused in web editor (web UI only, not git push). | DONE for the tested attacks only. Direct edit refusal was seen in the web editor, no link kept; git push not tested |
+| 2 | Prevented, not only detected (for the five tested attacks A to E) | Merge button disabled with "Merging is blocked due to failing merge requirements" in PR #3. PR #6 (attack E) first bypassed gate v1 with all checks green (screenshot sent to the coordinator's parent, no public link), then the gate was fixed (child process, no secrets, timeout), then failed `enforce` | /pull/3, /pull/6, gate-target.yml on main | DONE, with residual risks below |
 | 3 | Separate permission design for 5 roles | Design only (GitHub Apps, no Administration for agent apps, owner keeps ruleset) | Research reports and docs/muse-protocol.md roles table | PARTIAL: design, not implemented |
 | 4 | Extra account cannot bypass or change own permissions | Needs a real second identity | none | OPEN: no second account exists |
-| 5 | Cost study | Apps free and not seats; Team $4/user/month; private-repo rulesets need a paid plan | https://docs.github.com/en/get-started/learning-about-github/faq-about-changes-to-githubs-plans , https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app | DONE (nothing bought) |
+| 5 | Cost study | Apps free and not seats; Team $4/user/month; private-repo rulesets need a paid plan | https://docs.github.com/en/get-started/learning-about-github/faq-about-changes-to-githubs-plans , https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app | PARTIAL: cost table below; checked against GitHub docs, not against a live billing page; nothing bought |
 | 6 | Runnable engine | engine/engine.js, run.js, claim.js; 7 + 2 + 4 tests in CI; workflow engine.yml | PR #8, #9, #10, #13; runs /actions/runs/46162054349 /actions/runs/46162243915 /actions/runs/46163441178 | DONE |
-| 7 | Coordinator stops mid task, replacement resumes using the engine | Crash at T1 RUNNING (exit 137), state saved on engine-state, a replacement agent with no memory dispatched run 2: T1 resumed attempts 1 to 2, T2 ran after | run 46162054349 then 46162243915; engine-state/state.json | DONE (replacement checked run page and state, not step logs) |
+| 7 | Coordinator stops mid task, replacement resumes using the engine | SIMULATED crash (DIE_MID=1 exits with 137) at T1 RUNNING, state saved on engine-state, a replacement agent with no memory dispatched run 2: T1 resumed attempts 1 to 2, T2 ran after | run 46162054349 then 46162243915; engine-state/state.json | DONE as a simulation. That the replacement had no memory cannot be proven from GitHub, only from how it was briefed. The later watchdog run 46166503738 also resumed a stale T1 with no human dispatch. |
 | 8 | RTM verbatim + independent review | This file; auditor pending | docs/RTM.md | PARTIAL: auditor review pending |
 | 9 | Lockfiles | package-lock.json on main, protected by CODEOWNERS and `enforce` | /blob/main/package-lock.json | PARTIAL: no Node version pin file yet |
 | 10 | Two projects in parallel, separated | engine/project.js path guard + engine/isolation.test.js (alpha/beta state, memory, approvals) | PR #10 | PARTIAL: unit-level isolation in one repo; no parallel agents yet |
-| 11 | Approvals tied to SHA, later change voids | Bot approval "gate passed at <sha>"; PR #6 stale approval auto-dismissed after new commit; engine.approve refuses wrong SHA; newCommit voids | PR #6, engine tests | DONE |
+| 11 | Approvals tied to SHA, later change voids | The approver is the same-repo github-actions bot, so the gate approves itself after tests pass: it is NOT an independent reviewer. Bot approval "gate passed at <sha>"; PR #6 stale approval auto-dismissed after new commit; engine.approve refuses wrong SHA; newCommit voids | PR #6, engine tests | DONE |
 | 12 | Stop and rollback | PR #11 reverted PR #10 through the gate (files gone), PR #12 reverted the revert (files back) | /pull/11 /pull/12 | PARTIAL: rollback proven; emergency stop not tested |
 | 13 | Full cycle without technical decisions | Not run yet | none | OPEN |
-| C1 | Do not touch Nexora / production | Only pilot-gate-sim used | no Nexora repo activity by this work | DONE |
-| C2 | Do not merge listed real PRs | Not merged | pilot-maintenance-requests #1-#8, nexora-factory #1-#3 untouched | DONE |
-| C3 | No spend | Nothing bought | none | DONE |
+| C1 | Constraint 3: do not touch Nexora / production | Only pilot-gate-sim was written to in Phase 3 | cannot be proven publicly; the Nexora repo's own commit history (owner view) is the check | DONE, not publicly verifiable |
+| C2 | Constraint 4: do not merge the real PRs | Not merged | pilot-maintenance-requests #1-#8 and nexora-factory #1-#3 (private repos, owner view only) | DONE, not publicly verifiable |
+| C3 | Constraint 2: no paid subscription | Nothing bought | owner's billing page (not public) | DONE, not publicly verifiable |
+| C4 | Constraint 1: no unneeded complexity / rebuild | Engine is about 150 lines of plain Node, built on GitHub rulesets and Actions | engine/ folder | DONE (judgment, no test) |
+| C5 | Constraint 5: report with real links | Final report | pending | OPEN |
+| C6 | Constraint 6: 90/100 only if earned | No score claimed here. With rows 3, 4 and 13 not closed, 90 is not earned at this point | this file | OPEN |
+
+## Cost table (row 5; source GitHub docs and the founder's plan question, nothing purchased)
+| Option | Cost | What it gives for private repos |
+|---|---|---|
+| Free plan, public repo | $0 | rulesets and required checks work, as tested here |
+| Free plan, private repo | $0 | rulesets and branch protection are NOT enforced on private repos |
+| Team | $4 per user per month | rulesets and required reviews on private repos; every human or bot account that must be a collaborator counts as a user |
+| GitHub Apps | $0 | an App is not a seat; usable only through Actions-minted tokens in our setup |
 
 ## Residual risks
 - PR code still runs on a runner (no secrets exist there). A hardcoded output can satisfy the gate tests.
