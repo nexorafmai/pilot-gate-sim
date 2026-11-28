@@ -1,0 +1,61 @@
+name: engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_steps:
+        description: "How many engine steps to run"
+        default: "5"
+      die_mid_task:
+        description: "Simulate a coordinator crash while a task is RUNNING (1 or 0)"
+        default: "0"
+      auto_review:
+        description: "Auto-approve finished tasks on their own SHA (1 or 0)"
+        default: "1"
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Load engine state from the engine-state branch (or start fresh)
+        run: |
+          if git ls-remote --exit-code --heads origin engine-state >/dev/null 2>&1; then
+            git fetch origin engine-state
+            git show origin/engine-state:state.json > state.json
+            echo "resumed from engine-state"
+          else
+            cp engine/state.json state.json
+            echo "fresh start"
+          fi
+          echo "--- state before"; cat state.json
+
+      - name: Run the engine
+        id: eng
+        continue-on-error: true
+        env:
+          DIE_MID: ${{ inputs.die_mid_task }}
+          AUTO_REVIEW: ${{ inputs.auto_review }}
+        run: node engine/run.js state.json ${{ inputs.max_steps }}
+
+      - name: Save engine state (also after a crash)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "--- state after"; cat state.json
+          URL="https://github.com/${{ github.repository }}.git"
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          rm -rf /tmp/st && mkdir /tmp/st && cd /tmp/st && git init -q
+          if git -c http.extraheader="$AUTH" fetch -q "$URL" engine-state; then git checkout -q -B engine-state FETCH_HEAD; else git checkout -q --orphan engine-state; fi
+          cp "$GITHUB_WORKSPACE/state.json" state.json
+          git add state.json
+          git -c user.name=engine-bot -c user.email=engine-bot@users.noreply.github.com commit -q -m "engine state after run ${{ github.run_id }} (sha ${{ github.sha }})" || echo "no change"
+          git -c http.extraheader="$AUTH" push -q "$URL" HEAD:engine-state
