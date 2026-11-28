@@ -1,0 +1,41 @@
+name: gate-target
+
+# Runs from the BASE branch (pull_request_target). The pull request cannot
+# change this file, the gate tests, or anything else this job executes.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  enforce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the BASE branch (trusted)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch the PR head (untrusted) without running it yet
+        run: |
+          git fetch origin pull/${{ github.event.pull_request.number }}/head:pr-head
+          mkdir -p /tmp/pr-code
+          git archive pr-head | tar -x -C /tmp/pr-code
+
+      - name: Protected paths must not change in the PR
+        run: |
+          MB=$(git merge-base HEAD pr-head)
+          CHANGED=$(git diff --name-only "$MB" pr-head -- .github tests-gate package-lock.json)
+          if [ -n "$CHANGED" ]; then
+            echo "::error::PR touches protected paths:"; echo "$CHANGED"; exit 1
+          fi
+
+      - name: Gate tests from the base, run against the PR code
+        run: APP_DIR=/tmp/pr-code node --test tests-gate/gate.test.js
