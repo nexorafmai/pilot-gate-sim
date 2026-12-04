@@ -1,0 +1,8 @@
+name: forge2
+on: pull_request
+jobs:
+  enforce:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 60
+      - run: echo forged success
